@@ -1,0 +1,55 @@
+# --- Python / Django ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+.python-version
+
+# Django stuff:
+*.log
+local_settings.py
+db.sqlite3
+media/
+staticfiles/
+static-root/
+static-collected/
+
+# Virtual env
+.venv/
+venv/
+env/
+ENV/
+
+# --- MySQL dumps ---
+*.sql
+*.sql.gz
+
+# --- Node / Tailwind ---
+node_modules/
+.pnp/
+.pnp.js
+*.tsbuildinfo
+
+# --- IDE / OS files ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Environment / secrets ---
+.env
+.env.*
+*.key
+*.pem
+
+# --- Coverage / test ---
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/

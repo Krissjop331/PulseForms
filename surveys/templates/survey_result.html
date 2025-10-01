@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+{% load survey_filters %}
+{% block title %}Результаты опроса "{{ survey.title }}"{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4">
+    <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center">
+            <a href="{% url 'survey_list' %}" class="text-blue-600 hover:text-blue-800 mr-4">
+                ← Вернуться к списку
+            </a>
+            <h1 class="text-3xl font-bold text-gray-800">Результаты опроса</h1>
+        </div>
+    </div>
+
+    <!-- Общая информация об опросе -->
+    <div class="bg-white shadow rounded-lg mb-8">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">{{ survey.title }}</h2>
+            {% if survey.description %}
+            <p class="text-gray-600 mt-1">{{ survey.description }}</p>
+            {% endif %}
+        </div>
+        
+        <div class="px-6 py-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Всего ответов</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ total_responses }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Статус опроса</p>
+                    <p class="text-2xl font-bold {{ survey.is_active|yesno:'text-green-600,text-red-600' }}">
+                        {{ survey.is_active|yesno:'Активен,Завершен' }}
+                    </p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Период проведения</p>
+                    <p class="text-lg text-gray-900">
+                        {{ survey.start_date|date:"d.m.Y"|default:"Без ограничения" }} - 
+                        {{ survey.end_date|date:"d.m.Y"|default:"Без ограничения" }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user_response %}
+    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+        <p class="text-sm text-blue-700">
+            Вы прошли этот опрос {{ user_response.submitted_at|date:"d.m.Y в H:i" }}
+        </p>
+    </div>
+    {% endif %}
+
+    <!-- Статистика по вопросам -->
+    <div class="space-y-8">
+        {% for stat in questions_stats %}
+            <div class="bg-white shadow rounded-lg">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-medium text-gray-900">
+                        {{ stat.question.text }}
+                    </h3>
+                    {% if stat.question.help_text %}
+                    <p class="text-sm text-gray-500 mt-1">{{ stat.question.help_text }}</p>
+                    {% endif %}
+                    <p class="text-sm text-gray-500 mt-2">
+                        Всего ответов: {{ stat.total_answers }} / {{ total_responses }}
+                    </p>
+                </div>
+                
+                <div class="px-6 py-4">
+                    {% if stat.type in 'single,scale' %}
+                        <!-- Круговая диаграмма для одиночного выбора и шкалы -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <canvas id="chart-{{ stat.question.id }}" 
+                                        class="w-full h-64"></canvas>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-500">Вариант</th>
+                                            <th class="px-4 py-2 text-right text-sm font-medium text-gray-500">Количество</th>
+                                            <th class="px-4 py-2 text-right text-sm font-medium text-gray-500">Процент</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for choice, count in stat.choices.items %}
+                                        <tr>
+                                            <td class="px-4 py-2 text-sm text-gray-900">{{ choice }}</td>
+                                            <td class="px-4 py-2 text-sm text-gray-900 text-right">{{ count }}</td>
+                                            <td class="px-4 py-2 text-sm text-gray-900 text-right">
+                                                {{ count|floatformat:0|add:"0"|mul:100|div:total_responses|floatformat:1 }}%
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% elif stat.type == 'multiple' %}
+                        <!-- Столбчатая диаграмма для множественного выбора -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <canvas id="chart-{{ stat.question.id }}" 
+                                        class="w-full h-64"></canvas>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-500">Вариант</th>
+                                            <th class="px-4 py-2 text-right text-sm font-medium text-gray-500">Выбрали</th>
+                                            <th class="px-4 py-2 text-right text-sm font-medium text-gray-500">Процент</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for choice, count in stat.choices.items %}
+                                        <tr>
+                                            <td class="px-4 py-2 text-sm text-gray-900">{{ choice }}</td>
+                                            <td class="px-4 py-2 text-sm text-gray-900 text-right">{{ count }}</td>
+                                            <td class="px-4 py-2 text-sm text-gray-900 text-right">
+                                                {{ count|floatformat:0|add:"0"|mul:100|div:total_responses|floatformat:1 }}%
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% elif stat.type == 'number' %}
+                        <!-- Статистика для числовых ответов -->
+                        {% if stat.avg %}
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <p class="text-sm text-gray-500">Среднее</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ stat.avg|floatformat:2 }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Минимум</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ stat.min }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Максимум</p>
+                                <p class="text-2xl font-bold text-gray-900">{{ stat.max }}</p>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-gray-500">Нет ответов</p>
+                        {% endif %}
+                    {% elif stat.type == 'text' or stat.type == 'email' %}
+                        <!-- Список текстовых ответов -->
+                        <div class="space-y-2">
+                            {% for response in responses %}
+                                {% for answer in response.answer_set.all %}
+                                    {% if answer.question == stat.question and answer.text_answer %}
+                                        <div class="bg-gray-50 p-3 rounded-md">
+                                            <div class="flex justify-between items-start">
+                                                <p class="text-gray-800">{{ answer.text_answer }}</p>
+                                                <span class="text-sm text-gray-500 ml-4">
+                                                    {{ response.user.username }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% empty %}
+                                <p class="text-gray-500">Нет ответов</p>
+                            {% endfor %}
+                        </div>
+                    {% elif stat.type == 'date' %}
+                        <!-- Список дат -->
+                        <div class="space-y-2">
+                            {% for response in responses %}
+                                {% for answer in response.answer_set.all %}
+                                    {% if answer.question == stat.question and answer.date_answer %}
+                                        <div class="bg-gray-50 p-3 rounded-md flex justify-between items-center">
+                                            <p class="text-gray-800">{{ answer.date_answer|date:"d.m.Y" }}</p>
+                                            <span class="text-sm text-gray-500">
+                                                {{ response.user.username }}
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% empty %}
+                                <p class="text-gray-500">Нет ответов</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Список всех ответов -->
+    {% if user.is_staff or user.is_superuser %}
+    <div class="mt-8">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">Все ответы</h2>
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Пользователь
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Дата прохождения
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Действия
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for response in responses %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">{{ response.user.username }}</div>
+                            <div class="text-sm text-gray-500">{{ response.user.email }}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ response.submitted_at|date:"d.m.Y H:i" }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <a href="#" class="text-blue-600 hover:text-blue-900 view-response"
+                               data-id="{{ response.id }}">
+                                Посмотреть детали
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно для просмотра деталей ответа -->
+<div id="responseModal" class="fixed z-10 inset-0 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                            Детали ответа
+                        </h3>
+                        <div class="mt-2">
+                            <div id="modalContent" class="text-sm text-gray-500">
+                                <!-- Содержимое будет загружено через JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" onclick="closeModal()">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Создание графиков
+    {% for stat in questions_stats %}
+        {% if stat.type in 'single,scale' %}
+            var ctx{{ stat.question.id }} = document.getElementById('chart-{{ stat.question.id }}').getContext('2d');
+            new Chart(ctx{{ stat.question.id }}, {
+                type: 'pie',
+                data: {
+                    labels: [{% for choice, count in stat.choices.items %}'{{ choice|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+                    datasets: [{
+                        data: [{% for choice, count in stat.choices.items %}{{ count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                        backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#6366F1', '#EC4899', '#8B5CF6', '#14B8A6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        {% elif stat.type == 'multiple' %}
+            var ctx{{ stat.question.id }} = document.getElementById('chart-{{ stat.question.id }}').getContext('2d');
+            new Chart(ctx{{ stat.question.id }}, {
+                type: 'bar',
+                data: {
+                    labels: [{% for choice, count in stat.choices.items %}'{{ choice|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+                    datasets: [{
+                        label: 'Количество ответов',
+                        data: [{% for choice, count in stat.choices.items %}{{ count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                        backgroundColor: '#3B82F6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        {% endif %}
+    {% endfor %}
+
+    // Обработка клика по кнопке "Посмотреть детали"
+    document.querySelectorAll('.view-response').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const responseId = this.dataset.id;
+            showResponseDetails(responseId);
+        });
+    });
+});
+
+function showResponseDetails(responseId) {
+    // Здесь можно добавить AJAX запрос для получения деталей ответа
+    // Для демонстрации просто показываем модальное окно
+    document.getElementById('responseModal').classList.remove('hidden');
+    
+    // Здесь будет содержимое модального окна
+    const content = document.getElementById('modalContent');
+    content.innerHTML = `
+        <div class="space-y-4">
+            <p>Загрузка деталей ответа #${responseId}...</p>
+            <!-- Здесь должен быть AJAX запрос для получения данных -->
+        </div>
+    `;
+}
+
+function closeModal() {
+    document.getElementById('responseModal').classList.add('hidden');
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}{{ survey.title }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4">
+    <a href="{% url 'survey_list' %}" class="text-blue-600 hover:text-blue-800 mb-4 inline-block">
+        ← Вернуться к списку
+    </a>
+    
+    <h1 class="text-3xl font-bold text-gray-800 mb-4">{{ survey.title }}</h1>
+    <p class="text-gray-600 mb-6">{{ survey.description }}</p>
+
+    <!-- Предупреждение -->
+    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-blue-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div class="ml-3">
+                <p class="text-sm text-blue-700">
+                    Пожалуйста, ответьте на все обязательные вопросы. После отправки ваши ответы нельзя будет изменить.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-6" id="surveyForm" novalidate>
+        {% csrf_token %}
+        
+        {% for question in survey.question_set.all|dictsort:"order" %}
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">
+                {{ forloop.counter }}. {{ question.text }}
+                {% if question.is_required %}<span class="text-red-600">*</span>{% endif %}
+            </h3>
+            
+            {% if question.help_text %}
+            <p class="text-sm text-gray-600 mb-4">{{ question.help_text }}</p>
+            {% endif %}
+            
+            {% if question.question_type == 'text' %}
+                <textarea name="question_{{ question.id }}" 
+                          class="w-full px-3 py-2 border border-gray-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                          rows="3"
+                          {% if question.is_required %}required{% endif %}
+                          {% if question.min_length %}minlength="{{ question.min_length }}"{% endif %}
+                          {% if question.max_length %}maxlength="{{ question.max_length }}"{% endif %}
+                          placeholder="Введите ваш ответ..."></textarea>
+            
+            {% elif question.question_type == 'email' %}
+                <input type="email" 
+                       name="question_{{ question.id }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                       {% if question.is_required %}required{% endif %}
+                       placeholder="example@email.com">
+            
+            {% elif question.question_type == 'number' %}
+                <input type="number" 
+                       name="question_{{ question.id }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                       {% if question.is_required %}required{% endif %}
+                       {% if question.min_value %}min="{{ question.min_value }}"{% endif %}
+                       {% if question.max_value %}max="{{ question.max_value }}"{% endif %}>
+            
+            {% elif question.question_type == 'date' %}
+                <input type="date" 
+                       name="question_{{ question.id }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                       {% if question.is_required %}required{% endif %}>
+            
+            {% elif question.question_type == 'file' %}
+                <input type="file" 
+                       name="question_{{ question.id }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                       {% if question.is_required %}required{% endif %}>
+                <p class="text-sm text-gray-500 mt-1">Максимальный размер файла: 10 МБ</p>
+            
+            {% elif question.question_type == 'single' %}
+                {% if question.choices.exists %}
+                <div class="space-y-2">
+                    {% for choice in question.choices.all %}
+                    <label class="flex items-center">
+                        <input type="radio" 
+                               name="question_{{ question.id }}" 
+                               value="{{ choice.id }}"
+                               {% if question.is_required %}required{% endif %}
+                               class="mr-2">
+                        {{ choice.text }}
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-red-600">Варианты ответов не добавлены для этого вопроса.</p>
+                {% endif %}
+            
+            {% elif question.question_type == 'multiple' %}
+                {% if question.choices.exists %}
+                <div class="space-y-2">
+                    {% for choice in question.choices.all %}
+                    <label class="flex items-center">
+                        <input type="checkbox" 
+                               name="question_{{ question.id }}" 
+                               value="{{ choice.id }}"
+                               class="mr-2">
+                        {{ choice.text }}
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-red-600">Варианты ответов не добавлены для этого вопроса.</p>
+                {% endif %}
+            
+            {% elif question.question_type == 'scale' %}
+                {% if question.choices.exists %}
+                <div class="flex justify-between">
+                    {% for choice in question.choices.all %}
+                    <label class="text-center">
+                        <input type="radio" 
+                               name="question_{{ question.id }}" 
+                               value="{{ choice.id }}"
+                               {% if question.is_required %}required{% endif %}
+                               class="mb-1">
+                        <div>{{ choice.value|default:choice.text }}</div>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-red-600">Шкала не настроена для этого вопроса.</p>
+                {% endif %}
+            {% endif %}
+            
+            {% if form.errors %}
+                {% for field, errors in form.errors.items %}
+                    {% if field == 'question_'|add:question.id|stringformat:"s" %}
+                        <p class="text-red-600 text-sm mt-1">{{ errors.0 }}</p>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" 
+                class="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700">
+            Отправить ответы
+        </button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('surveyForm');
+    
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        let errorMessages = [];
+        
+        // Проверка обязательных полей
+        const requiredFields = form.querySelectorAll('[required]');
+        requiredFields.forEach(field => {
+            if (field.type === 'radio') {
+                const radios = form.querySelectorAll(`[name="${field.name}"]`);
+                const isChecked = Array.from(radios).some(radio => radio.checked);
+                if (!isChecked) {
+                    isValid = false;
+                    errorMessages.push(`Вопрос обязателен для ответа`);
+                }
+            } else if (field.value.trim() === '') {
+                isValid = false;
+                errorMessages.push(`Вопрос обязателен для ответа`);
+            }
+        });
+        
+        // Проверка обязательных множественных выборов
+        const checkboxGroups = {};
+        form.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            const name = checkbox.name;
+            if (!checkboxGroups[name]) {
+                checkboxGroups[name] = [];
+            }
+            checkboxGroups[name].push(checkbox);
+        });
+        
+        Object.values(checkboxGroups).forEach(group => {
+            const required = group.some(cb => cb.required);
+            if (required) {
+                const checked = group.some(cb => cb.checked);
+                if (!checked) {
+                    isValid = false;
+                    errorMessages.push(`Выберите хотя бы один вариант`);
+                }
+            }
+        });
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert(errorMessages.join('\n'));
+            return;
+        }
+        
+        const confirm = window.confirm('Вы уверены, что хотите отправить ответы? После отправки изменить их будет невозможно.');
+        if (!confirm) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

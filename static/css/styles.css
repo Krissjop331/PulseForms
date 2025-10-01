@@ -1,0 +1,199 @@
+body {
+	font-family: Arial, sans-serif;
+	margin: 0;
+	padding: 0;
+}
+
+header,
+footer {
+	background-color: #003366;
+	color: white;
+	padding: 15px 20px;
+	text-align: center;
+}
+
+nav a {
+	margin: 0 10px;
+	color: white;
+	text-decoration: none;
+}
+
+main {
+	padding: 20px;
+}
+
+form {
+	margin-bottom: 20px;
+}
+
+.filter-form input[type='text'] {
+	padding: 6px;
+	width: 250px;
+	max-width: 100%;
+	margin-right: 10px;
+}
+
+.filter-form button {
+	padding: 6px 12px;
+}
+
+ul.survey-list {
+	list-style: none;
+	padding: 0;
+}
+
+ul.survey-list li {
+	margin-bottom: 15px;
+	padding: 10px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	margin-top: 20px;
+}
+
+table,
+th,
+td {
+	border: 1px solid #ccc;
+}
+
+th,
+td {
+	padding: 10px;
+	text-align: left;
+}
+
+@media (max-width: 600px) {
+	header,
+	footer {
+		text-align: center;
+	}
+
+	nav a {
+		display: block;
+		margin: 10px 0;
+	}
+
+	table,
+	thead,
+	tbody,
+	th,
+	td,
+	tr {
+		display: block;
+	}
+
+	th {
+		background: #f4f4f4;
+	}
+
+	td {
+		border: none;
+		border-bottom: 1px solid #eee;
+		position: relative;
+		padding-left: 50%;
+	}
+
+	td::before {
+		position: absolute;
+		top: 10px;
+		left: 10px;
+		width: 45%;
+		white-space: nowrap;
+		font-weight: bold;
+		content: attr(data-label);
+	}
+}
+
+/* Базовые стили для форм Django */
+form p {
+	margin-bottom: 1rem;
+}
+
+/* Стили для полей ввода */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+textarea,
+select {
+	@apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500;
+}
+
+/* Стили для меток полей */
+form label {
+	@apply block text-sm font-medium text-gray-700 mb-1;
+}
+
+/* Стили для сообщений об ошибках */
+.errorlist {
+	@apply text-red-600 text-xs mt-1 list-none p-0;
+}
+
+/* Стили для текста справки */
+form .helptext {
+	@apply block text-xs text-gray-500 mt-1;
+}
+
+/* Стили для чекбоксов и радио-кнопок */
+input[type="checkbox"],
+input[type="radio"] {
+	@apply h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded;
+}
+
+/* Контейнер для чекбоксов и радио-кнопок */
+.checkbox-group,
+.radio-group {
+	@apply flex items-center;
+}
+
+.checkbox-group label,
+.radio-group label {
+	@apply ml-2 block text-sm text-gray-700;
+}
+
+/* Стили для кнопок */
+button[type="submit"] {
+	@apply w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500;
+}
+
+/* Стили для сообщений */
+.messages {
+	@apply mb-6;
+}
+
+.messages .success {
+	@apply p-3 mb-2 bg-green-100 text-green-800 rounded-md;
+}
+
+.messages .error {
+	@apply p-3 mb-2 bg-red-100 text-red-800 rounded-md;
+}
+
+.messages .warning {
+	@apply p-3 mb-2 bg-yellow-100 text-yellow-800 rounded-md;
+}
+
+.messages .info {
+	@apply p-3 mb-2 bg-blue-100 text-blue-800 rounded-md;
+}
+
+/* Стили для пагинации */
+.pagination {
+	@apply flex items-center justify-center mt-6 space-x-1;
+}
+
+.pagination .page-item {
+	@apply inline-block;
+}
+
+.pagination .page-link {
+	@apply px-3 py-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 rounded;
+}
+
+.pagination .page-item.active .page-link {
+	@apply bg-blue-600 text-white border-blue-600;
+}

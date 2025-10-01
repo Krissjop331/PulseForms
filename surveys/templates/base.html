@@ -1,0 +1,138 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{% block title %}Опрос{% endblock %}</title>
+		<link
+			href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
+			rel="stylesheet"
+		/>
+		<link rel="stylesheet" href="{% static '/css/styles.css' %}" />
+		<script src="{% static '/js/main.js' %}"></script>
+		<style>
+			/* Дополнительные стили для совместимости со старыми элементами */
+			.survey-list {
+				@apply space-y-4 list-none p-0;
+			}
+			.survey-list li {
+				@apply border border-gray-200 rounded-lg p-4 transition-all hover:shadow-md;
+			}
+			fieldset {
+				@apply border border-gray-300 rounded-md p-4 mb-4;
+			}
+			legend {
+				@apply font-bold px-2 text-blue-700;
+			}
+			input[type='text'],
+			input[type='password'],
+			input[type='email'] {
+				@apply border border-gray-300 rounded px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500;
+			}
+			button[type='submit'] {
+				@apply bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors mt-4;
+			}
+			table {
+				@apply w-full border-collapse;
+			}
+			th {
+				@apply bg-blue-100 p-2 text-left border border-gray-300;
+			}
+			td {
+				@apply p-2 border border-gray-300;
+			}
+		</style>
+	</head>
+
+	<body class="min-h-screen flex flex-col bg-gray-50 text-gray-800">
+		<header
+			class="bg-gradient-to-r from-blue-700 to-blue-500 text-white shadow-md"
+		>
+			<div class="container mx-auto px-4 py-3">
+				<div class="flex flex-col md:flex-row justify-between items-center">
+					<h1 class="text-2xl font-bold mb-2 md:mb-0">
+						<a href="{% url 'survey_list' %}" class="flex items-center">
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								class="h-6 w-6 mr-2"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+							>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+								/>
+							</svg>
+							Опросник
+						</a>
+					</h1>
+					<nav class="space-x-1 md:space-x-4 flex flex-wrap justify-center">
+						<a
+							href="{% url 'survey_list' %}"
+							class="px-3 py-2 rounded hover:bg-blue-600"
+							>Главная</a
+						>
+						{% if user.is_authenticated %}
+						<a
+							href="{% url 'profile' %}"
+							class="px-3 py-2 rounded hover:bg-blue-600"
+							>Профиль</a
+						>
+						<a
+							href="{% url 'logout' %}"
+							class="px-3 py-2 rounded hover:bg-blue-600"
+							>Выход</a
+						>
+						{% else %}
+						<a
+							href="{% url 'login' %}"
+							class="px-3 py-2 rounded hover:bg-blue-600"
+							>Вход</a
+						>
+						<a
+							href="{% url 'register' %}"
+							class="px-3 py-2 rounded hover:bg-blue-600"
+							>Регистрация</a
+						>
+						{% endif %}
+					</nav>
+				</div>
+			</div>
+		</header>
+
+		<main class="flex-grow container mx-auto px-4 py-6">
+			{% if messages %}
+			<div class="messages mb-6">
+				{% for message in messages %}
+				<div
+					class="p-3 mb-2 {{ message.tags|yesno:'bg-green-100 text-green-800,bg-red-100 text-red-800' }} rounded-md"
+				>
+					{{ message }}
+				</div>
+				{% endfor %}
+			</div>
+			{% endif %}
+
+			<div class="bg-white shadow-sm rounded-lg p-6">
+				{% block content %}{% endblock %}
+			</div>
+		</main>
+
+		<footer class="bg-gray-800 text-white text-center py-4">
+			<div class="container mx-auto px-4">
+				<p>&copy; 2025 Опросник — все права защищены</p>
+				<div class="mt-2 text-sm text-gray-400">
+					<a href="#" class="hover:text-white mx-2">О нас</a>
+					<a href="#" class="hover:text-white mx-2"
+						>Политика конфиденциальности</a
+					>
+					<a href="#" class="hover:text-white mx-2">Техподдержка</a>
+				</div>
+			</div>
+		</footer>
+	</body>
+</html>
